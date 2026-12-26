@@ -1,0 +1,21 @@
+# Local secrets / machine-specific config
+jarvis.config.json
+.env
+
+# Runtime logs and audit trail (may contain local filenames/arguments)
+jarvis_audit.jsonl
+jarvis.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Model files and partial downloads
+*.gguf
+*.part
+*.onnx
+models/

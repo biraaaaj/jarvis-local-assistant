@@ -1,0 +1,95 @@
+{
+  "$comment": "Copy to jarvis.config.json and edit the allowlists for your own machine.",
+  "model": {
+    "base_url": "http://127.0.0.1:1234/v1",
+    "default": "qwen4-35b-a3b",
+    "fast": "",
+    "context_limit": 8192,
+    "max_tokens": 512,
+    "max_history_messages": 12,
+    "reasoning_effort": "low",
+    "enable_thinking": false,
+    "send_qwen_params": true,
+    "temperature": 0.7,
+    "api_key": "{env:LMSTUDIO_API_KEY}",
+    "request_timeout": 180,
+    "max_tool_steps": 6
+  },
+  "wake": {
+    "mode": "both",
+    "hotkey": "ctrl+alt+j",
+    "wake_word": "hey_jarvis",
+    "threshold": 0.5,
+    "phrase_timeout": 8.0,
+    "silence_timeout": 1.2
+  },
+  "stt": {
+    "model": "base.en",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "en"
+  },
+  "tts": {
+    "engine": "auto",
+    "piper_exe": "",
+    "piper_model": "",
+    "sapi_voice": ""
+  },
+  "allowlists": {
+    "folders": [
+      "C:\\Users\\YOU\\Documents\\Jarvis",
+      "C:\\Users\\YOU\\Desktop"
+    ],
+    "apps": {
+      "notepad": "notepad.exe",
+      "calculator": "calc.exe",
+      "edge": "msedge.exe",
+      "explorer": "explorer.exe",
+      "terminal": "wt.exe",
+      "lm studio": "C:\\Users\\YOU\\AppData\\Local\\Programs\\LM Studio\\LM Studio.exe"
+    },
+    "commands": [
+      "Get-Date",
+      "Get-Process",
+      "Get-Volume",
+      "whoami",
+      "git status"
+    ],
+    "auto_run_commands": [
+      "Get-Date",
+      "Get-Process",
+      "Get-Volume",
+      "whoami",
+      "git status"
+    ],
+    "urls": []
+  },
+  "approval": {
+    "mode": "auto_safe_ask_rest",
+    "timeout_seconds": 45,
+    "default_on_timeout": "deny",
+    "tool_overrides": {
+      "read_file": "auto",
+      "list_directory": "auto",
+      "list_apps": "auto",
+      "audio_control": "auto",
+      "open_url": "auto",
+      "web_search": "auto",
+      "run_command": "ask",
+      "launch_app": "auto",
+      "write_file": "ask",
+      "close_app": "ask",
+      "display_control": "ask"
+    }
+  },
+  "audio": {
+    "device": null,
+    "sample_rate": 16000,
+    "voice_threshold": 0.012,
+    "speak_responses": true
+  },
+  "logging": {
+    "audit_file": "jarvis_audit.jsonl",
+    "log_file": "jarvis.log"
+  }
+}
