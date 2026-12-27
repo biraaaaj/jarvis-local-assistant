@@ -137,10 +137,10 @@ class Brain:
                 continue
             delta = choices[0].get("delta") or {}
             piece = delta.get("content")
-            if piece and on_text:
-                on_text(strip_thinking(piece))
             if isinstance(piece, str):
                 content_parts.append(piece)
+                if on_text and piece:
+                    on_text(piece)
             for tc in delta.get("tool_calls") or []:
                 idx = int(tc.get("index", 0))
                 entry = tool_calls.setdefault(idx, {

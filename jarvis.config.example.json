@@ -2,7 +2,7 @@
   "$comment": "Copy to jarvis.config.json and edit the allowlists for your own machine.",
   "model": {
     "base_url": "http://127.0.0.1:1234/v1",
-    "default": "qwen4-35b-a3b",
+    "default": "qwen/qwen4-35b-a3b",
     "fast": "",
     "context_limit": 8192,
     "max_tokens": 512,
