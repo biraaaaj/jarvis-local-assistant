@@ -92,7 +92,7 @@ python main.py --voice    # same + always-listening "hey_jarvis" wake word
 Put a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup` pointing to:
 
 ```powershell
-pythonw.exe "C:\Users\Biraj\Open Code Projects\Jarvis\main.py" --voice
+pythonw.exe "C:\Users\Biraj\Documents\Default Project\main.py" --voice
 ```
 
 (Use `python.exe` instead if you want a console window for diagnostics.)
@@ -102,4 +102,5 @@ pythonw.exe "C:\Users\Biraj\Open Code Projects\Jarvis\main.py" --voice
 - Everything except `web_search` / `open_url` runs fully offline; no prompts leave your machine.
 - Qwen4-35B-A3B on the Radeon 780M iGPU will generate only a few tokens/sec. Keep context short, use low/off thinking, and consider Muse-Glimmer as the default voice model while reserving Qwen4 for harder requests.
 - If the approval popup does not appear, check `jarvis_audit.jsonl` and `jarvis.log`.
+
 
