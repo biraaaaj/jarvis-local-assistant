@@ -1,0 +1,82 @@
+PROJECT: Jarvis (Experimental Projects)
+Last updated: 2026-12-27
+Purpose: Handoff reference for the next chat/session.
+
+=== CANONICAL PROJECT LOCATION (use this) ===
+C:\Users\Biraj\Documents\Experimental Projects\Jarvis
+
+GitHub: https://github.com/biraaaaj/jarvis-local-assistant (branch: master, public)
+Local git identity used: biraaaaj <45092792+biraaaaj@users.noreply.github.com>
+
+NOTE: An old duplicate existed at "C:\Users\Biraj\Documents\Default Project" because the previous OpenCode session was running there. After closing that old session, delete "C:\Users\Biraj\Documents\Default Project" if it still exists. Do NOT build there.
+
+=== WHAT JARVIS IS ===
+A locally running, voice-first assistant with SELECTIVE controls (no unrestricted agent privileges).
+- Brain: Qwen4-35B-A3B served locally by LM Studio (OpenAI-compatible API).
+- Triggers (hands-free goal): global hotkey Ctrl+Alt+J + optional wake word "hey_jarvis" (openWakeWord).
+- Voice: faster-whisper STT (local) + Piper or Windows SAPI TTS (local). Voice deps optional.
+- Controls: allowlisted tools only, with approval gate. Every tool attempt logged to jarvis_audit.jsonl.
+
+Safety model (approval.mode = auto_safe_ask_rest, default timeout = deny):
+- Auto-run: read/list files in allowlisted folders, list/launch allowlisted apps, volume up/down/mute, web search/open URL, read-only allowlisted PowerShell commands.
+- Ask first (Windows popup showing exact tool + args): write files, close apps, lock/sleep, other allowlisted PowerShell commands.
+- Denied by design: arbitrary shell, shell metacharacters (; | & ` $ < > newlines) or encoded-command flags, paths outside allowlisted folders, non-http(s) URLs / disallowed URLs.
+
+=== KEY FILES ===
+- main.py                         CLI entrypoint (--setup, --check, --text, --hotkey, --voice, --no-speak, --model)
+- jarvis.config.json              LOCAL/MACHINE-SPECIFIC (gitignored). Contains personal allowlisted paths.
+- jarvis.config.example.json       Safe template committed to GitHub.
+- jarvis/brain.py                 LM Studio streaming chat client + tool-calling loop; Qwen thinking controls.
+- jarvis/tools.py                 Tool registry + execution (11 tools).
+- jarvis/permissions.py            Hard allowlist/risk decisions.
+- jarvis/approval.py              Windows approval popup (deny on timeout).
+- jarvis/wake.py                  Global hotkey (Ctrl+Alt+J).
+- jarvis/voice.py                 Wake word + mic VAD + faster-whisper STT.
+- jarvis/tts.py                   Piper/SAPI TTS.
+- jarvis/audit.py                 Append-only JSONL audit log.
+- tests/test_permissions.py       7 unit tests for allowlist/risk logic (all passing).
+- README.md                       Setup/run instructions.
+- requirements.txt                Core deps (requests).
+- requirements-voice.txt          Optional voice deps.
+- requirements-extras.txt         Optional (pycaw, screen-brightness-control).
+
+=== CURRENT STATE (verified 2026-12-27) ===
+- LM Studio installed: C:\Users\Biraj\AppData\Local\Programs\LM Studio (v0.4.32.0), lms CLI at C:\Users\Biraj\.lmstudio\bin\lms.exe
+- LM Studio API server running: http://127.0.0.1:1234/v1
+- Models downloaded/available in LM Studio:
+  - qwen/qwen4-35b-a3b          (LLM, ~36 GB, LOADED, 8192 context, 1M max ctx)  [DEFAULT]
+  - meta/muse-glimmer-1.5       (LLM, ~17 GB, downloaded, not loaded)              [FAST fallback]
+  - text-embedding-nomic-embed-text-v1.5 (embedding)
+- OpenCode config updated: C:\Users\Biraj\.config\opencode\opencode.jsonc -> model lmstudio/qwen/qwen4-35b-a3b (baseURL http://127.0.0.1:1234/v1)
+- jarvis.config.json default model: qwen/qwen4-35b-a3b, fast: meta/muse-glimmer-1.5
+- Python 3.11.9 installed. Core dep installed (requests). Voice deps NOT installed.
+- Tests: 7 passed (`python -m unittest discover -s tests -v`).
+- End-to-end test passed: Jarvis connected to LM Studio, Qwen4 issued list_directory tool call, returned response.
+- Git: clean on master, pushed to GitHub (latest commit: 0828475 Organize Jarvis under Experimental Projects).
+
+=== HOW TO RUN / VERIFY ===
+From: C:\Users\Biraj\Documents\Experimental Projects\Jarvis
+  python main.py --check
+  python main.py --no-speak --text "list the files on my desktop"
+  python main.py --hotkey                  # Ctrl+Alt+J trigger (hands-free)
+  pip install -r requirements-voice.txt    # optional, for wake word + mic
+  python main.py --voice                   # wake word + hotkey
+
+If LM Studio server is not running:
+  & "$env:USERPROFILE\.lmstudio\bin\lms.exe" server start
+Load/switch model in LM Studio UI or via lms; confirm IDs with:
+  Invoke-RestMethod http://127.0.0.1:1234/api/v1/models
+
+=== PENDING / NEXT IDEAS ===
+- Install voice deps and test real wake-word + mic + TTS flow (pip install -r requirements-voice.txt).
+- Decide default voice model: Muse-Glimmer is faster on Radeon 780M iGPU; Qwen4 is smarter but slow. (Switch with /model <id> in conversation or change config.)
+- Tune STT/VAD thresholds for the user's mic (audio.voice_threshold, wake.silence_timeout).
+- Add/adjust allowlisted apps, folders, and PowerShell commands in jarvis.config.json as needed.
+- Optional: test an ask-first action to confirm approval popup works end-to-end.
+- Optional: add Piper local TTS voice for better speech output (currently falls back to Windows SAPI).
+- Optional: package as Windows startup task / tray app.
+- Consider adding a small "status" spoken response and better interruption/cancel behavior.
+- Keep all future projects under: C:\Users\Biraj\Documents\Experimental Projects\<ProjectName>
+
+=== INSTRUCTIONS FOR NEXT CHAT ===
+"Continue building Project Jarvis. The canonical project folder is C:\Users\Biraj\Documents\Experimental Projects\Jarvis (git repo, origin https://github.com/biraaaaj/jarvis-local-assistant). Read NEXT_CHAT_REFERENCE.txt in that folder first. Do all new work in that folder; do not use C:\Users\Biraj\Documents\Default Project. Before pushing to GitHub, ask me."
