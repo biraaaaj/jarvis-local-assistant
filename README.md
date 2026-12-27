@@ -1,4 +1,4 @@
-# Jarvis — local assistant with selective controls
+﻿# Jarvis â€” local assistant with selective controls
 
 A locally running, voice-first assistant powered by **Qwen4-35B-A3B** through LM Studio's OpenAI-compatible API. It has **no unrestricted agent privileges**: every tool call is validated against allowlists in `jarvis.config.json`, safe actions run automatically, and anything that changes state asks for approval with the exact arguments.
 
@@ -7,11 +7,11 @@ A locally running, voice-first assistant powered by **Qwen4-35B-A3B** through LM
 | Stage | Implementation | Dependencies |
 |---|---|---|
 | Wake | Local wake word (`hey_jarvis`) + global hotkey `Ctrl+Alt+J` | `openwakeword` (wake word), Win32 API (hotkey) |
-| Speech → text | Energy VAD + `faster-whisper` on CPU | `requirements-voice.txt` |
+| Speech â†’ text | Energy VAD + `faster-whisper` on CPU | `requirements-voice.txt` |
 | Brain | Qwen4-35B-A3B via LM Studio `http://127.0.0.1:1234/v1` | `requests` |
-| Controls | `jarvis/tools.py` — 11 allowlisted tools | stdlib |
+| Controls | `jarvis/tools.py` â€” 11 allowlisted tools | stdlib |
 | Approvals | Windows popup showing tool + exact arguments | stdlib (`ctypes`) |
-| Text → speech | Piper (optional) or Windows SAPI | stdlib / PowerShell |
+| Text â†’ speech | Piper (optional) or Windows SAPI | stdlib / PowerShell |
 | Audit | Every tool attempt logged to `jarvis_audit.jsonl` | stdlib |
 
 ## Setup
@@ -23,11 +23,11 @@ Copy-Item jarvis.config.example.json jarvis.config.json
 Edit the `allowlists` in `jarvis.config.json` for your own machine. This file is gitignored so personal paths never end up in the repository.
 
 ### 1. LM Studio (the brain)
-1. Finish downloading `lmstudio-community/Qwen4-35B-A3B-GGUF` (`Q4_K_M`) — or the smaller `qwen/qwen4-35b-a3b` catalog bundle.
+1. Finish downloading `lmstudio-community/Qwen4-35B-A3B-GGUF` (`Q4_K_M`) â€” or the smaller `qwen/qwen4-35b-a3b` catalog bundle.
 2. Load the model with these settings (important for 48 GB RAM + Radeon 780M):
    - **Keep Model in Memory: OFF**
    - **Try mmap(): ON**
-   - **Context Length: 8192–16384**
+   - **Context Length: 8192â€“16384**
    - **Flash Attention: ON**, **K/V cache: Q8_0**
    - **Reasoning Effort: Low** (or Enable Thinking: OFF)
    - Enable tool/function calling support if prompted.
@@ -69,10 +69,10 @@ python main.py --voice    # same + always-listening "hey_jarvis" wake word
 ## Safety model
 
 - **Hard allowlists** (`allowlists` in `jarvis.config.json`):
-  - `folders` — file reads/writes cannot escape these directories (resolved paths checked).
-  - `apps` — only these app aliases can be launched or closed.
-  - `commands` — PowerShell commands must match an allowlisted command *exactly*; shell metacharacters (`;`, `|`, `&`, backticks, `$`, encoded-command flags) are rejected. Executed with `shell=False`.
-  - `urls` — optional URL-prefix restriction; otherwise plain http/https only.
+  - `folders` â€” file reads/writes cannot escape these directories (resolved paths checked).
+  - `apps` â€” only these app aliases can be launched or closed.
+  - `commands` â€” PowerShell commands must match an allowlisted command *exactly*; shell metacharacters (`;`, `|`, `&`, backticks, `$`, encoded-command flags) are rejected. Executed with `shell=False`.
+  - `urls` â€” optional URL-prefix restriction; otherwise plain http/https only.
 - **Approval policy** (`approval`): `auto_safe_ask_rest` by default.
   - Auto-run: read files, list folders/apps, volume up/down/mute, web search, open URL, launch apps, read-only allowlisted commands.
   - Ask first (popup with exact arguments): write files, close apps, lock/sleep, other allowlisted commands. Timeout = **deny**.
@@ -81,18 +81,18 @@ python main.py --voice    # same + always-listening "hey_jarvis" wake word
 
 ## Customize
 
-- `wake.hotkey` — change from `ctrl+alt+j`.
-- `wake.wake_word` / `wake.threshold` — tune wake-word sensitivity.
-- `model.fast` — set a snappier model ID (e.g. Muse-Glimmer) for everyday voice commands; switch in conversation with `/model <id>`.
-- `tts.engine` — `auto` (Piper if configured, else SAPI), `piper`, `sapi`, or `none`.
-- `tts.piper_exe` / `tts.piper_model` — paths to Piper binary and `.onnx` voice model.
+- `wake.hotkey` â€” change from `ctrl+alt+j`.
+- `wake.wake_word` / `wake.threshold` â€” tune wake-word sensitivity.
+- `model.fast` â€” set a snappier model ID (e.g. Muse-Glimmer) for everyday voice commands; switch in conversation with `/model <id>`.
+- `tts.engine` â€” `auto` (Piper if configured, else SAPI), `piper`, `sapi`, or `none`.
+- `tts.piper_exe` / `tts.piper_model` â€” paths to Piper binary and `.onnx` voice model.
 
 ## Run at Windows startup
 
 Put a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup` pointing to:
 
 ```powershell
-pythonw.exe "C:\Users\Biraj\Documents\Default Project\main.py" --voice
+pythonw.exe "C:\Users\Biraj\Open Code Projects\Jarvis\main.py" --voice
 ```
 
 (Use `python.exe` instead if you want a console window for diagnostics.)
@@ -102,3 +102,4 @@ pythonw.exe "C:\Users\Biraj\Documents\Default Project\main.py" --voice
 - Everything except `web_search` / `open_url` runs fully offline; no prompts leave your machine.
 - Qwen4-35B-A3B on the Radeon 780M iGPU will generate only a few tokens/sec. Keep context short, use low/off thinking, and consider Muse-Glimmer as the default voice model while reserving Qwen4 for harder requests.
 - If the approval popup does not appear, check `jarvis_audit.jsonl` and `jarvis.log`.
+
