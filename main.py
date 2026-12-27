@@ -6,11 +6,13 @@ Examples:
   python main.py --text "what is in my desktop folder"
   python main.py --hotkey
   python main.py --voice
+  python main.py --ui
 """
 
 from __future__ import annotations
 
 import argparse
+import queue
 import sys
 import threading
 from pathlib import Path
@@ -19,6 +21,7 @@ from jarvis.approval import Approver
 from jarvis.audit import AuditLog
 from jarvis.brain import Brain
 from jarvis.config import ConfigError, create_default_config, load_config
+from jarvis import sounds
 from jarvis.tools import ToolDispatcher
 from jarvis.tts import Speaker
 from jarvis.voice import VoiceInput, WakeWordListener
@@ -26,8 +29,8 @@ from jarvis.wake import GlobalHotkey
 
 
 def build(cfg: dict):
-    log_dir = Path(__file__).resolve().parent
-    audit = AuditLog(log_dir / cfg.get("logging", {}).get("audit_file", "jarvis_audit.jsonl"))
+    base = Path(cfg.get("_base_dir") or Path(__file__).resolve().parent)
+    audit = AuditLog(base / cfg.get("logging", {}).get("audit_file", "jarvis_audit.jsonl"))
     tools = ToolDispatcher(cfg, Approver(), audit)
     brain = Brain(cfg, tools)
     speaker = Speaker(cfg)
@@ -35,15 +38,16 @@ def build(cfg: dict):
     return brain, speaker, voice, audit
 
 
-def handle_utterance(text: str, brain: Brain, speaker: Speaker) -> None:
+def handle_utterance(text: str, brain: Brain, speaker: Speaker, *, speak: bool = True) -> str:
     text = text.strip()
     if not text:
-        return
+        return ""
     if text.lower().startswith("/model "):
         name = text.split(None, 1)[1].strip()
         brain.use_model(name)
-        print(f"Model switched to: {name}")
-        return
+        msg = f"Model switched to: {name}"
+        print(msg)
+        return msg
     print(f"\nYou: {text}")
     print("Jarvis: ", end="", flush=True)
     try:
@@ -51,11 +55,14 @@ def handle_utterance(text: str, brain: Brain, speaker: Speaker) -> None:
     except Exception as exc:
         reply = f"Sorry, I couldn't reach the local model: {exc}"
         print(reply, end="")
+        sounds.play("error")
     if not reply:
         reply = "(no response)"
     if not reply.endswith("\n"):
         print()
-    speaker.speak(reply)
+    if speak:
+        speaker.speak(reply)
+    return reply
 
 
 def cmd_check(cfg: dict) -> int:
@@ -129,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--text", help="Send one text utterance and exit")
     parser.add_argument("--hotkey", action="store_true", help="Wait for global hotkey (hands-free trigger)")
     parser.add_argument("--voice", action="store_true", help="Wake word + hotkey + mic input")
+    parser.add_argument("--ui", action="store_true", help="Launch desktop UI (best everyday mode)")
     parser.add_argument("--model", help="Override model ID for this run")
     parser.add_argument("--no-speak", action="store_true", help="Disable spoken replies")
     args = parser.parse_args(argv)
@@ -157,6 +165,21 @@ def main(argv: list[str] | None = None) -> int:
         if args.model:
             brain.use_model(args.model)
         handle_utterance(args.text, brain, speaker)
+        return 0
+    if args.ui:
+        from jarvis.ui import JarvisUI
+        brain, speaker, voice, _audit = build(cfg)
+        if args.model:
+            brain.use_model(args.model)
+        ui = JarvisUI(cfg, brain, speaker, voice)
+        # global hotkey triggers listen in UI
+        wake = cfg.get("wake", {})
+        hk = GlobalHotkey(wake.get("hotkey", "ctrl+alt+j"), ui.trigger_hotkey)
+        hk.start()
+        try:
+            ui.run()
+        finally:
+            hk.stop()
         return 0
     if args.voice or args.hotkey:
         return run_foreground_loop(cfg, use_wake_word=args.voice)

@@ -2,15 +2,15 @@
   "$comment": "Copy to jarvis.config.json and edit the allowlists for your own machine.",
   "model": {
     "base_url": "http://127.0.0.1:1234/v1",
-    "default": "qwen/qwen4-35b-a3b",
-    "fast": "",
-    "context_limit": 8192,
-    "max_tokens": 512,
+    "default": "llama-3.2-3b-instruct",
+    "fast": "llama-3.2-3b-instruct",
+    "context_limit": 4096,
+    "max_tokens": 400,
     "max_history_messages": 12,
     "reasoning_effort": "low",
     "enable_thinking": false,
-    "send_qwen_params": true,
-    "temperature": 0.7,
+    "send_qwen_params": false,
+    "temperature": 0.4,
     "api_key": "{env:LMSTUDIO_API_KEY}",
     "request_timeout": 180,
     "max_tool_steps": 6
@@ -33,11 +33,12 @@
     "engine": "auto",
     "piper_exe": "",
     "piper_model": "",
-    "sapi_voice": ""
+    "sapi_voice": "",
+    "rate": 1
   },
   "allowlists": {
     "folders": [
-      "C:\\Users\\YOU\\Documents\\Jarvis",
+      "C:\\Users\\YOU\\Documents\\Experimental Projects",
       "C:\\Users\\YOU\\Desktop"
     ],
     "apps": {

@@ -1,107 +1,78 @@
-﻿# Jarvis â€” local assistant with selective controls
+﻿# Jarvis - local Windows assistant (selective controls)
 
-A locally running, voice-first assistant powered by **Qwen4-35B-A3B** through LM Studio's OpenAI-compatible API. It has **no unrestricted agent privileges**: every tool call is validated against allowlists in `jarvis.config.json`, safe actions run automatically, and anything that changes state asks for approval with the exact arguments.
+A local, voice-capable Jarvis-style assistant for Windows. It runs on your machine, uses a local LLM through LM Studio, and can only perform **allowlisted** actions (with approval prompts for risky ones).
 
-## Architecture
+## What you get
+- **Desktop UI** (`--ui`) with Listen/Send, status, and local UI sounds.
+- **Hands-free**: global hotkey `Ctrl+Alt+J` (`--hotkey`) and optional wake word `hey_jarvis` (`--voice`).
+- **Voice input** (optional): local mic + VAD + `faster-whisper` STT.
+- **Jarvis-like voice output**: Windows SAPI auto-selects a British/male voice when available (e.g. George/Ryan/en-GB), with tuned rate. Piper neural TTS is supported if you provide a Piper `.onnx` voice.
+- **Local brain**: LM Studio OpenAI-compatible API (`http://127.0.0.1:1234/v1`).
+- **Selective controls only** (no unrestricted agent): files/folders, apps, system volume/lock/sleep, web search/open URL, allowlisted PowerShell commands.
+- **Safety**: hard allowlists + deny-by-default on risky actions + Windows approval popup + `jarvis_audit.jsonl` audit log.
 
-| Stage | Implementation | Dependencies |
-|---|---|---|
-| Wake | Local wake word (`hey_jarvis`) + global hotkey `Ctrl+Alt+J` | `openwakeword` (wake word), Win32 API (hotkey) |
-| Speech â†’ text | Energy VAD + `faster-whisper` on CPU | `requirements-voice.txt` |
-| Brain | Qwen4-35B-A3B via LM Studio `http://127.0.0.1:1234/v1` | `requests` |
-| Controls | `jarvis/tools.py` â€” 11 allowlisted tools | stdlib |
-| Approvals | Windows popup showing tool + exact arguments | stdlib (`ctypes`) |
-| Text â†’ speech | Piper (optional) or Windows SAPI | stdlib / PowerShell |
-| Audit | Every tool attempt logged to `jarvis_audit.jsonl` | stdlib |
+> Note on "exactly like Jarvis": this app uses a Jarvis-style persona, UI sounds, and a British/male system voice when available. It does **not** clone or ship copyrighted movie voices.
 
-## Setup
+## Recommended model (fast, selected)
+For your 48GB RAM + Radeon 780M iGPU, use a small tool-capable model by default:
+- **Default (fast):** `llama-3.2-3b-instruct` (GGUF Q4_K_M) - download/load in LM Studio.
+- **Heavy tasks only:** `qwen/qwen4-35b-a3b` or `meta/muse-glimmer-1.5` (slower on 780M). Switch in-app with `/model <id>`.
 
-### 0. Local config
+LM Studio load settings (fast): context 2048-4096, Flash Attention ON, K/V Q8_0, mmap ON, reasoning/thinking OFF.
+
+## Quick install (Windows, recommended)
 ```powershell
-Copy-Item jarvis.config.example.json jarvis.config.json
+powershell -ExecutionPolicy Bypass -File .\install_windows.ps1
 ```
-Edit the `allowlists` in `jarvis.config.json` for your own machine. This file is gitignored so personal paths never end up in the repository.
+This creates `.venv`, installs deps, optionally installs voice deps, creates Desktop/Start Menu shortcuts, and can add startup.
 
-### 1. LM Studio (the brain)
-1. Finish downloading `lmstudio-community/Qwen4-35B-A3B-GGUF` (`Q4_K_M`) â€” or the smaller `qwen/qwen4-35b-a3b` catalog bundle.
-2. Load the model with these settings (important for 48 GB RAM + Radeon 780M):
-   - **Keep Model in Memory: OFF**
-   - **Try mmap(): ON**
-   - **Context Length: 8192â€“16384**
-   - **Flash Attention: ON**, **K/V cache: Q8_0**
-   - **Reasoning Effort: Low** (or Enable Thinking: OFF)
-   - Enable tool/function calling support if prompted.
-3. Start the API server:
-   ```powershell
-   & "$env:USERPROFILE\.lmstudio\bin\lms.exe" server start
-   ```
-4. Find the exact model ID exposed by LM Studio:
-   ```powershell
-   Invoke-RestMethod http://127.0.0.1:1234/api/v1/models | ConvertTo-Json -Depth 4
-   ```
-   Set `model.default` in `jarvis.config.json` to that ID.
+Then start LM Studio, load `llama-3.2-3b-instruct`, and launch **Jarvis** from Desktop/Start Menu.
 
-### 2. Jarvis
+## Manual setup
 ```powershell
+Copy-Item jarvis.config.example.json jarvis.config.json   # then edit allowlists
 pip install -r requirements.txt
-# For voice input (wake word + mic transcription):
-pip install -r requirements-voice.txt
-# Optional, for exact volume percentage and display brightness:
-pip install -r requirements-extras.txt
+pip install -r requirements-voice.txt   # optional: mic + wake word + STT
+python main.py --check
+python main.py --ui
 ```
 
-Check the connection and allowlists:
+## Run modes
 ```powershell
+python main.py --ui      # desktop UI (recommended)
+python main.py --hotkey  # global Ctrl+Alt+J trigger
+python main.py --voice   # wake word + hotkey + mic
+python main.py --text "what time is it" --no-speak
 python main.py --check
 ```
 
-Try a text command (no mic needed):
+## Windows installable / portable exe
+Build a local `.exe` (no installer required; portable is safer/simple):
 ```powershell
-python main.py --text "list the files on my desktop"
+powershell -ExecutionPolicy Bypass -File .\build_windows_exe.ps1
 ```
+Output: `dist/Jarvis.exe` + config. Run `dist\Jarvis.exe --ui`.
 
-Hands-free modes:
-```powershell
-python main.py --hotkey   # Ctrl+Alt+J anywhere, then speak (or type if voice deps missing)
-python main.py --voice    # same + always-listening "hey_jarvis" wake word
-```
+For a true installer, you can wrap `dist/` with Inno Setup (optional). Portable exe is the default.
+
+## Voice / "Jarvis sound" tuning
+- `tts.engine`: `auto` | `piper` | `sapi` | `none`
+- `tts.sapi_voice`: leave empty for auto (British/male preferred) or set an exact Windows voice name.
+- `tts.rate`: SAPI rate (`-10`..`10`, default `1`).
+- For higher quality local neural voice: install Piper and set `tts.piper_exe` + `tts.piper_model` to a British male `.onnx` voice.
+- Voice input deps: `pip install -r requirements-voice.txt` (uses `faster-whisper`, `openwakeword`, `sounddevice`).
 
 ## Safety model
+- **Hard allowlists** in `jarvis.config.json`: folders, apps, commands, URLs.
+- **Path safety**: resolved real paths must stay inside allowlisted folders.
+- **Command safety**: exact allowlist match only; shell metacharacters / encoded-command flags denied; runs with `shell=False`.
+- **Approvals**: `auto_safe_ask_rest` (default). Risky actions show a Windows approval popup with exact args; timeout = deny.
+- **Audit**: every tool attempt logged to `jarvis_audit.jsonl`.
 
-- **Hard allowlists** (`allowlists` in `jarvis.config.json`):
-  - `folders` â€” file reads/writes cannot escape these directories (resolved paths checked).
-  - `apps` â€” only these app aliases can be launched or closed.
-  - `commands` â€” PowerShell commands must match an allowlisted command *exactly*; shell metacharacters (`;`, `|`, `&`, backticks, `$`, encoded-command flags) are rejected. Executed with `shell=False`.
-  - `urls` â€” optional URL-prefix restriction; otherwise plain http/https only.
-- **Approval policy** (`approval`): `auto_safe_ask_rest` by default.
-  - Auto-run: read files, list folders/apps, volume up/down/mute, web search, open URL, launch apps, read-only allowlisted commands.
-  - Ask first (popup with exact arguments): write files, close apps, lock/sleep, other allowlisted commands. Timeout = **deny**.
-  - Per-tool overrides available in `approval.tool_overrides` (`auto`, `ask`, `deny`).
-- Every attempt is appended to `jarvis_audit.jsonl`.
+## Config
+- `jarvis.config.json` is machine-specific (gitignored). Copy from `jarvis.config.example.json`.
+- Change model: `model.default` / `model.fast` or `/model <id>` during chat.
+- Change wake hotkey/word: `wake.hotkey`, `wake.wake_word`.
 
-## Customize
-
-- `wake.hotkey` â€” change from `ctrl+alt+j`.
-- `wake.wake_word` / `wake.threshold` â€” tune wake-word sensitivity.
-- `model.fast` â€” set a snappier model ID (e.g. Muse-Glimmer) for everyday voice commands; switch in conversation with `/model <id>`.
-- `tts.engine` â€” `auto` (Piper if configured, else SAPI), `piper`, `sapi`, or `none`.
-- `tts.piper_exe` / `tts.piper_model` â€” paths to Piper binary and `.onnx` voice model.
-
-## Run at Windows startup
-
-Put a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup` pointing to:
-
-```powershell
-pythonw.exe "C:\Users\Biraj\Documents\Experimental Projects\Jarvis\main.py" --voice
-```
-
-(Use `python.exe` instead if you want a console window for diagnostics.)
-
-## Notes
-
-- Everything except `web_search` / `open_url` runs fully offline; no prompts leave your machine.
-- Qwen4-35B-A3B on the Radeon 780M iGPU will generate only a few tokens/sec. Keep context short, use low/off thinking, and consider Muse-Glimmer as the default voice model while reserving Qwen4 for harder requests.
-- If the approval popup does not appear, check `jarvis_audit.jsonl` and `jarvis.log`.
-
-
-
+## Project layout
+`main.py`, `jarvis/` (brain/tools/permissions/voice/tts/ui/sounds), `tests/`, `install_windows.ps1`, `build_windows_exe.ps1`, `Run Jarvis (*.cmd)`.
